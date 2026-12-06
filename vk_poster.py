@@ -32,7 +32,6 @@ async def main():
     try:
         # Получаем последний пост из канала
         chat_id = int(TGM_ID) if TGM_ID.startswith('-') else TGM_ID
-        # Берем последние 2 сообщения (на случай если последнее - сервисное)
         messages = await bot.get_chat_history(chat_id=chat_id, limit=2)
         
         if not messages:
