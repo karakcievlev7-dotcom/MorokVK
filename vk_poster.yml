@@ -1,0 +1,21 @@
+name: VK Poster
+on:
+  schedule:
+    - cron: '*/15 * * * *' # Запуск каждые 15 минут
+  workflow_dispatch: # Кнопка для ручного запуска
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install aiogram vk_api aiohttp
+      - run: python vk_poster.py
+        env:
+          TGM_TOKEN: ${{ secrets.TGM_TOKEN }}
+          TGM_ID: ${{ secrets.TGM_ID }}
+          VK_TOKEN: ${{ secrets.VK_TOKEN }}
+          VK_GROUP_ID: ${{ secrets.VK_GROUP_ID }}
