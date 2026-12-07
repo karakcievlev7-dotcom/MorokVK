@@ -1,14 +1,12 @@
 import os
 import asyncio
 import logging
-from telethon import TelegramClient
+from pyrogram import Client
 import vk_api
 import aiohttp
 
 logging.basicConfig(level=logging.INFO)
 
-# Для Telethon нужны api_id и api_hash (их можно получить на my.telegram.org)
-# Но мы используем токен бота, поэтому создаем клиент от имени бота
 TGM_TOKEN = os.getenv("TGM_TOKEN")
 TGM_ID = os.getenv("TGM_ID")
 VK_TOKEN = os.getenv("VK_TOKEN")
@@ -31,19 +29,24 @@ def save_last_post_id(post_id):
 
 async def main():
     try:
-        # Создаем клиент Telethon (работает от имени бота)
-        # В качестве api_id и api_hash используем заглушки, 
-        # так как для ботов они не нужны в новых версиях Telethon
-        client = TelegramClient('bot_session', api_id=1, api_hash='b')
-        await client.start(bot_token=TGM_TOKEN)
+        # Создаем клиент Pyrogram (работает с токеном бота)
+        app = Client(
+            "bot_session",
+            bot_token=TGM_TOKEN,
+            api_id=12345, # Фиктивные данные, для ботов не нужны
+            api_hash="0123456789abcdef0123456789abcdef"
+        )
+        
+        await app.start()
         
         # Получаем последнее сообщение из канала
-        # TGM_ID может быть строкой (-100...), Telethon это понимает
-        messages = await client.get_messages(TGM_ID, limit=1)
+        # TGM_ID должен быть числом (например, -1002307894054)
+        chat_id = int(TGM_ID) if TGM_ID.startswith('-') else TGM_ID
+        messages = await app.get_chat_history(chat_id, limit=1)
         
         if not messages:
             logging.info("В канале нет сообщений.")
-            await client.disconnect()
+            await app.stop()
             return
 
         last_message = messages[0]
@@ -52,7 +55,7 @@ async def main():
         last_sent_id = get_last_post_id()
         if last_message.id <= last_sent_id:
             logging.info("Новых постов нет.")
-            await client.disconnect()
+            await app.stop()
             return
 
         logging.info(f"Найден новый пост: {last_message.id}")
@@ -62,8 +65,7 @@ async def main():
 
         # Если есть фото, скачиваем и загружаем в ВК
         if last_message.photo:
-            # Скачиваем фото во временный файл
-            photo_path = await client.download_media(last_message, file="temp_vk.jpg")
+            photo_path = await app.download_media(last_message, file="temp_vk.jpg")
             if photo_path:
                 upload = vk_api.VkUpload(vk_session)
                 photo = upload.photo_wall(photo_path, group_id=VK_GROUP_ID)
@@ -81,7 +83,7 @@ async def main():
         logging.info("Пост успешно опубликован в ВК!")
         save_last_post_id(last_message.id)
         
-        await client.disconnect()
+        await app.stop()
         
     except Exception as e:
         logging.error(f"Ошибка: {e}")
