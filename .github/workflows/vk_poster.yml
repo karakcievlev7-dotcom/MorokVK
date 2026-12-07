@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install aiogram vk_api aiohttp
+      - run: pip install telethon vk_api aiohttp
       - run: python vk_poster.py
         env:
           TGM_TOKEN: ${{ secrets.TGM_TOKEN }}
